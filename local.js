@@ -1,8 +1,10 @@
 // The API of app.py without a server, for the static site (STATIC.md): data files plus the patrol planner of patrol.py.
 (() => {
+// Everything below belongs to one city: its files, its street graph and its planner.
+const open = city => {
   const fail = (status, detail) => { throw Object.assign(Error(detail || `Request failed (${status})`), { status }); };
   const cache = {};
-  const load = name => cache[name] ??= fetch(`data/${name}.json`).then(r => r.ok ? r.json() : fail(r.status))
+  const load = name => cache[name] ??= fetch(`data/${city}/${name}.json`).then(r => r.ok ? r.json() : fail(r.status))
     .catch(e => { delete cache[name]; throw e; });
 
   // ---------- numbers and text as Python writes them ----------
@@ -247,7 +249,7 @@
     return d.layer[kind][h - 1] ?? d.layer[kind][0];
   }
 
-  window.localApi = async (path, options = {}) => {
+  return async (path, options = {}) => {
     const [name, query] = path.split('?'), posts = { patrol: plan, assistant: recorded }[name], post = options.method === 'POST';
     if (!!posts !== post) fail(name in { meta: 1, geo: 1, basemap: 1, layer: 1, series: 1, profile: 1, explain: 1 } || posts ? 405 : 404);
     if (!post) return get(name, new URLSearchParams(query));
@@ -255,4 +257,12 @@
     try { body = JSON.parse(options.body); } catch { fail(422); }
     return posts(object(body));
   };
+};
+
+const cities = {};
+window.localApi = async (path, options) => {
+  const city = new URLSearchParams(path.split('?')[1]).get('city') ?? PREDSPOT_STATIC[0];
+  if (!PREDSPOT_STATIC.includes(city)) throw Object.assign(Error('Unknown city'), { status: 404 });
+  return (cities[city] ??= open(city))(path, options);
+};
 })();

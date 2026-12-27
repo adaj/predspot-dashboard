@@ -1,11 +1,12 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // The server, or static/local.js when the page is published without one (STATIC.md).
+const CITY = new URLSearchParams(location.search).get('city'); // none: the first city
 const send = window.PREDSPOT_STATIC ? (p, o) => localApi(p, o) : async (p, o) => {
   const r = await fetch('api/' + p, o), d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(Error(typeof d.detail === 'string' ? d.detail : `Request failed (${r.status})`), { status: r.status });
   return d;
 };
-const api = (p, o) => send(p, o).catch(e => { if (e instanceof TypeError) { console.error(e); throw Error('The data could not be loaded. Check the connection and try again.'); } throw e; });
+const api = (p, o) => send(CITY ? `${p}${p.includes('?') ? '&' : '?'}city=${encodeURIComponent(CITY)}` : p, o).catch(e => { if (e instanceof TypeError) { console.error(e); throw Error('The data could not be loaded. Check the connection and try again.'); } throw e; });
 const phone = matchMedia('(max-width: 820px), (max-height: 500px)'); // the same condition as in app.css: everything stacked
 const touch = matchMedia('(hover: none)');
 const SEQ = ['#cce3fd', '#9dc8f7', '#5fa5ef', '#2f84df', '#1757ac', '#0b2f66'];
@@ -13,7 +14,7 @@ const DIV = ['#1b64be', '#519ced', '#b6d5f8', '#efefef', '#f9c3c0', '#ec7f7c', '
 const BLUE = '#257de0', ORANGE = '#f47230', RED = '#dc3c3d', INK = '#191919', GRID = '#e3e6ec', AXIS = '#c9cfda', QUIET = '#7b8393';
 const S = { tab: 'map', crime: 'larceny', h: 1, hood: 'All', layer: 'forecast', cell: null, picked: [], named: [] }; // picked: cells of the last answer; named: those its text mentions
 const chat = []; // {role, text}, sent back as history
-let META, GEO, REAL, BASE = false, map, cellLayer, topLayer, pickLayer, tidyNames, turn = 0, tapped = null;
+let META, GEO, BASE = false, map, cellLayer, topLayer, pickLayer, tidyNames, turn = 0, tapped = null;
 
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -70,7 +71,7 @@ async function drawMap(now) {
   const marks = seq ? breaks.map((b, i) => [i + 1, b]) : [[0, `−${max} or less`], [3.5, 0], [7, `+${max} or more`]];
   $('#legend').innerHTML = `<b>${{ mean12: 'Mean of the last 12 months, per cell', forecast: 'Expected events per cell, ' + META.future[S.h - 1], change: `Change from last 3 months, ${META.future[S.h - 1]}`, error: 'Forecast minus observed, ' + META.last_month }[S.layer]}</b>` +
     svg(236, 28, cols.map((c, i) => `<rect x="${i * w}" width="${w}" height="11" fill="${c}"/>`).join('') + marks.map(([i, t]) => text(i * w, 25, t, i === 0 ? 'start' : i === 7 ? 'end' : 'middle')).join(''), 'Colour scale') +
-    outlines(d.top) +
+    outlines(d.top) + (META.banner ? `<div><b>${esc(META.banner)}</b></div>` : '') +
     (S.h > 1 && (S.layer === 'forecast' || S.layer === 'change') ? `<div>t+${S.h} is ${ILLUSTRATIVE}.</div>` : '');
   const best = GEO.cells.features.find(f => f.properties.id === d.top[0])?.properties.hood;
   layoutRoutes(); // labels follow the outlined cells
@@ -138,7 +139,7 @@ async function drawSeries(now) {
   const pick = d.series.find(s => s.hood === S.hood) || d.series[0], { room, card } = space('#series-tab');
   const peak = s => Math.max(...s.observed.slice(-24), ...s.hi, ...s.past);
   const ceiling = m => { const step = Math.max(1, roundUp(m / 5)); return Math.max(5, Math.ceil(m / step) * step); }; // at least 5, so noise in low counts is not magnified
-  $('#bigTitle').textContent = `${cap(S.crime)} in ${pick.hood === 'All' ? META.city && REAL ? META.city : 'the whole city' : pick.hood}, events per month`;
+  $('#bigTitle').textContent = `${cap(S.crime)} in ${pick.hood === 'All' ? META.city || 'the whole city' : pick.hood}, events per month`;
   const k = (e, t) => `<span><svg width="24" height="10">${e}</svg>${t}</span>`, stroke = (c, x = '') => `<path d="M0 5H24" stroke="${c}" stroke-width="2" ${x}/>`;
   $('#seriesKey').innerHTML = k(stroke(BLUE), 'Observed') + k(stroke(ORANGE), 'One-month-ahead forecast') + k(stroke(ORANGE, 'stroke-dasharray="5 4"'), 'Forecast t+1 to t+3') +
     (pick.mean12 ? k(`<path d="M0 5H24" stroke="${QUIET}" stroke-width="1.5"/>`, '12-month mean') : '') + k(`<rect width="24" height="10" fill="${ORANGE}" opacity=".22"/>`, '80% range') + k('<rect width="24" height="10" fill="#dfe4ee"/>', `t+2 and t+3 are ${ILLUSTRATIVE}`);
@@ -295,7 +296,7 @@ function drawRecorded() {
   $('#examples').innerHTML = list.map(q => `<button type="button">${esc(q)}</button>`).join('') + (list.length ? '<button type="button" class="again">Choose another question</button>' : '') || `<small>No recorded questions about ${esc(S.crime)}. Choose another crime.</small>`;
 }
 function setUpChat() {
-  $('#mode').textContent = { claude: 'Claude answers from the data shown here', recorded: 'Recorded replies from Claude. Free questions need the full app.' }[META.assistant] || 'Scripted replies, no AI model connected';
+  $('#mode').textContent = { claude: `Claude answers from the ${META.synthetic ? 'invented ' : ''}data shown here`, recorded: 'Recorded replies from Claude. Free questions need the full app.' }[META.assistant] || 'Scripted replies, no AI model connected';
   if (!recorded()) return say('Ask where the hotspots are, about one neighbourhood, or why a forecast is high.');
   const [first, second] = $$('#modes button');
   $('#ask').hidden = true; $('#examples').classList.add('all'); first.textContent = 'Recorded questions';
@@ -355,9 +356,9 @@ function buildMap() {
   initPatrol(); layoutRoutes();
 }
 
-// Water, parks and streets drawn under the cells, from data/basemap.json.
+// Water, parks and streets drawn under the cells, from data/<city>-basemap.json.
 async function drawBase() {
-  if (!REAL) return;
+  if (!META.attribution) return;
   const d = await api('basemap').catch(() => null);
   if (!d) return;
   BASE = true; $('#map').classList.add('based');
@@ -371,16 +372,20 @@ async function drawBase() {
   const [major, middle, local] = [.42, .3, .2].map((opacity, i) => L.polyline(roads(i + 1), { ...over, opacity, weight: 1 }));
   const zoomed = () => { const near = map.getZoom() >= 13.5; near ? local.addTo(map) : local.remove(); major.setStyle({ weight: near ? 2 : 1 }); middle.setStyle({ weight: near ? 1.2 : .6 }); };
   middle.addTo(map); major.addTo(map); map.on('zoomend', zoomed); zoomed();
-  L.control.attribution({ prefix: false }).addAttribution('City of Boston open data').addTo(map);
+  L.control.attribution({ prefix: false }).addAttribution(esc(META.attribution)).addTo(map);
   if (S.tab === 'map') render();
 }
 
 function fillMeta() {
-  REAL = META.synthetic === false;
-  $('#badge').hidden = REAL; $('#city').textContent = META.city || '';
+  $('#badge').hidden = !META.banner; $('#badge').textContent = META.banner || '';
+  const cities = META.cities || [], pick = $('#city select');
+  pick.innerHTML = cities.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(''); pick.value = META.id;
+  pick.hidden = cities.length < 2; $('#city span').textContent = pick.hidden ? META.city || '' : '';
+  // Another city is another page: everything on screen starts again from its data.
+  pick.onchange = () => location.search = '?city=' + encodeURIComponent(pick.value);
   document.title = META.city ? `Predspot, ${META.city}` : 'Predspot';
   $('#model').textContent = META.model ? `${modelLine()} ${META.model.note}` : '';
-  $('#from').textContent = `Recorded events, ${META.first_month} to ${META.last_month}`; $('#unknown').hidden = !REAL;
+  $('#from').textContent = `${META.synthetic ? 'Invented' : 'Recorded'} events, ${META.first_month} to ${META.last_month}`; $('#unknown').hidden = !!META.synthetic;
   const notes = META.notes || [], sources = [META.sources || []].flat();
   $('#about').hidden = false;
   $('#aboutBody').innerHTML = '<h2>Research prototype</h2><p>Not for operational use.</p>' + (META.model ? `<h2>Model</h2><p>${esc(META.model.name)}. ${esc(META.model.note)}</p>` : '') + (notes.length ? `<h2>What to keep in mind</h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '') + (sources.length ? `<h2>Sources</h2>${sources.map(s => `<p>${esc(s)}</p>`).join('')}` : '');

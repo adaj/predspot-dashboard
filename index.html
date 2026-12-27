@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:,"><title>Predspot</title>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="app.css">
-<header><b>Predspot</b><span id="city"></span>
+<header><b>Predspot</b><label id="city"><span></span><select aria-label="City" hidden></select></label>
 <nav aria-label="Screens"><button data-tab="map">Hotspots</button><button data-tab="series">Neighbourhoods</button><button data-tab="explain">Why this forecast</button></nav>
 <details id="about" hidden><summary>About the data</summary><div id="aboutBody"></div></details>
-<span class="demo" id="badge" hidden>Synthetic data, invented city</span></header>
+<span class="demo" id="badge" hidden></span></header>
 <div id="loading" role="status">Loading the forecasts…</div>
 <div class="filters">
 <label>Crime <select id="crime"></select></label>
@@ -50,4 +50,4 @@
 </main>
 <footer>Research prototype, not for operational use</footer>
 <div id="tip" aria-hidden="true"></div>
-<script src="vendor/leaflet.js"></script><script>window.PREDSPOT_STATIC = true</script><script src="local.js"></script><script src="patrol.js"></script><script src="app.js"></script></html>
+<script src="vendor/leaflet.js"></script><script>window.PREDSPOT_STATIC = ["boston", "natal"]</script><script src="local.js"></script><script src="patrol.js"></script><script src="app.js"></script></html>

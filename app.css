@@ -7,10 +7,10 @@ select{padding:5px 8px;border:1px solid #c9cfda;border-radius:4px;background:#ff
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px;height:52px;flex:none;white-space:nowrap}
-header>b{font-size:18px}#city:not(:empty){border-left:1px solid #ffffff55;padding-left:14px;font-size:16px}header :focus-visible{outline-color:#fff;outline-offset:-4px}
+header>b{font-size:18px}#city{border-left:1px solid #ffffff55;padding-left:14px;font-size:16px}#city select{margin:0;background:#ffffff1a;color:#fff;border-color:#ffffff66;padding:3px 6px}#city option{color:var(--ink);background:#fff}header :focus-visible{outline-color:#fff;outline-offset:-4px}
 nav{display:flex;height:100%;margin:0 auto 0 14px}
 nav button{background:none;border:0;border-bottom:3px solid transparent;color:#cfd7ee;padding:0 14px}nav button:hover{color:#fff}nav button.on{color:#fff;border-color:#fff}
-.demo{background:#fff;color:var(--navy);border-radius:4px;padding:4px 10px;font-weight:600}
+.demo{background:#ffd9a8;color:#5a2b00;border-radius:4px;padding:4px 10px;font-weight:600}
 #about{position:relative}#about summary{padding:6px 8px;color:#cfd7ee}#about summary:hover{color:#fff}
 #aboutBody{position:absolute;right:0;top:40px;z-index:1500;width:430px;max-height:70vh;overflow:auto;white-space:normal;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #1f2d5c40;padding:16px 18px}
 #aboutBody ul{margin:0 0 12px;padding-left:18px}#aboutBody li{margin-bottom:5px}#aboutBody p{overflow-wrap:anywhere;margin:0 0 12px}
