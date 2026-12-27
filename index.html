@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,"><title>Predspot</title>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="app.css">
+<header><b>Predspot</b><span id="city"></span>
+<nav aria-label="Screens"><button data-tab="map">Hotspots</button><button data-tab="series">Neighbourhoods</button><button data-tab="explain">Why this forecast</button></nav>
+<details id="about" hidden><summary>About the data</summary><div id="aboutBody"></div></details>
+<span class="demo" id="badge" hidden>Synthetic data, invented city</span></header>
+<div id="loading" role="status">Loading the forecasts…</div>
+<div class="filters">
+<label>Crime <select id="crime"></select></label>
+<label id="hWrap">Forecast month <select id="h"></select></label>
+<label id="hoodWrap">Neighbourhood <select id="hood"></select></label>
+<span id="note"></span></div>
+<main id="map-tab" class="tab">
+ <aside class="scrolls">
+  <details id="layersBox" open><summary><h2>Map layer</h2></summary><div id="layers">
+   <label><input type="radio" name="layer" value="forecast" checked> Expected events</label>
+   <label><input type="radio" name="layer" value="mean12"> Mean of the last 12 months</label>
+   <label><input type="radio" name="layer" value="change"> Change from last 3 months</label>
+   <label><input type="radio" name="layer" value="error"> Error in the last month</label>
+   <label><input type="checkbox" id="top" checked> Outline the top 5% of cells</label>
+  </div></details>
+  <details id="when" open><summary>Hours and days</summary><p id="from"></p><h2>Hour of day</h2><div id="clock"></div><p id="unknown" hidden>00:00 includes unknown times</p>
+  <h2>Day of week</h2><div id="week"></div></details>
+ </aside>
+ <section id="mapBox"><div id="map"></div><div id="legend"></div>
+  <div id="dock"><section id="itinerary" aria-label="Patrol itinerary" hidden></section>
+  <div id="chat"><div id="chatHead"><div id="modes"><button data-body="chatBody" aria-pressed="true">Ask about the map</button><button data-body="planBody" aria-pressed="false">Plan a patrol</button></div><button id="fold" aria-expanded="true" aria-label="Show or hide this panel"><i></i></button></div>
+   <div id="panes"><div id="chatBody"><div id="log" class="scrolls" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div id="examples" class="scrolls"></div>
+   <form id="ask"><input id="q" aria-label="Question" placeholder="Type a question" autocomplete="off" maxlength="1000"><button>Ask</button></form><small id="mode"></small></div>
+   <div id="planBody" hidden><form id="plan"><label class="full">Area <select name="hood"></select></label>
+    <label>Start <input name="start" type="time" value="20:00" required></label>
+    <label>Duration <select name="minutes"><option value="60">1 h</option><option value="90">1 h 30</option><option value="120" selected>2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="360">6 h</option><option value="480">8 h</option></select></label>
+    <label>Stops <select name="stops"><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option></select></label>
+    <button name="go" class="go">Plan route</button><p class="full" id="planError" role="alert"></p>
+    <p class="full">Uses the crime and month chosen above. Illustrative route, not evaluated in the paper. Recorded crime also reflects where police already patrol.</p></form></div></div></div></div>
+  <div id="notice" role="status" hidden><span></span><button id="undo">Undo</button></div>
+ </section>
+</main>
+<main id="series-tab" class="tab">
+ <section class="card"><h2 id="bigTitle"></h2><div class="key" id="seriesKey"></div><p id="coverage" hidden></p><div id="big"></div><p id="model"></p>
+  <details id="table"><summary>Show as table</summary><div></div></details></section>
+ <div class="bar"><h2 id="smallTitle"></h2><label><input type="checkbox" id="same"> Same vertical scale in all</label></div>
+ <section id="small"></section></main>
+<main id="explain-tab" class="tab">
+ <section class="card"><h2><label for="cell">Choose a cell</label></h2><select id="cell"></select><div id="mini"></div></section>
+ <section class="card"><h2 id="wfTitle"></h2><p id="wfSub"></p><div id="wf"></div></section>
+ <section class="card wide"><div id="heads"><div><h2>What the model relies on</h2><p>Mean absolute SHAP value over all cells</p></div>
+  <div><h2>How each feature moves the forecast</h2><p>One dot per cell. Click a dot to explain that cell.</p><div class="key" id="beeKey"></div></div></div><div id="bee"></div><p id="top5"></p></section>
+</main>
+<footer>Research prototype, not for operational use</footer>
+<div id="tip" aria-hidden="true"></div>
+<script src="vendor/leaflet.js"></script><script>window.PREDSPOT_STATIC = true</script><script src="local.js"></script><script src="patrol.js"></script><script src="app.js"></script></html>
