@@ -238,7 +238,7 @@ function render() {
   $('#hWrap').hidden = S.tab !== 'map' || S.layer === 'error' || S.layer === 'mean52'; $('#hoodWrap').hidden = S.tab === 'explain'; $('#hood').value = S.hood;
   const ahead = S.tab === 'explain' && S.h > 1;
   $('#note').classList.toggle('warn', ahead);
-  $('#note').textContent = ahead ? `Esta tela explica a semana de ${week(META.future[0])} (t+1), não a previsão t+${S.h} escolhida no mapa` : S.tab === 'explain' ? `Previsão para a semana de ${week(META.future[0])} (t+1)` : `Dados até ${day(META.last_week, 6).join('/')}`;
+  $('#note').textContent = ahead ? `Esta tela explica a semana de ${week(META.future[0])} (t+1), não a previsão t+${S.h} escolhida no mapa` : S.tab === 'explain' ? `Previsão para a semana de ${week(META.future[0])} (t+1)` : META.synthetic ? 'Dados fictícios' : `Dados até ${day(META.last_week, 6).join('/')}`;
   $('#tip').style.display = 'none';
   if (S.tab === 'map') map.invalidateSize();
   const jobs = { map: [drawMap, drawProfile], series: [drawSeries], explain: [drawExplain] }[S.tab];
@@ -392,7 +392,7 @@ function fillMeta() {
   $('#city').innerHTML = (META.cities || []).map(c => `<a href="?city=${encodeURIComponent(c.id)}" ${c.id === META.id ? 'aria-current="true"' : ''}>${esc(c.name)}</a>`).join('');
   document.title = META.city ? `Predspot, ${META.city}` : 'Predspot';
   $('#model').textContent = META.model ? `${modelLine()} ${META.model.note}` : '';
-  $('#from').textContent = `Ocorrências de ${day(META.first_week).join('/')} a ${day(META.last_week, 6).join('/')}`; $('#unknown').hidden = !!META.synthetic;
+  $('#from').textContent = `Ocorrências ${META.synthetic ? 'fictícias ' : ''}de ${day(META.first_week).join('/')} a ${day(META.last_week, 6).join('/')}`; $('#unknown').hidden = !!META.synthetic;
   const notes = META.notes || [], sources = [META.sources || []].flat();
   $('#about').hidden = false;
   $('#aboutBody').innerHTML = (notes.length ? `<h2>O que ter em mente</h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '') + (META.model ? `<h2>Modelo</h2><p>${esc(META.model.name)}. ${esc(META.model.note)}</p>` : '') + (sources.length ? `<h2>Fontes</h2>${sources.map(s => `<p>${esc(s)}</p>`).join('')}` : '') + '<p>Protótipo de pesquisa, não destinado a uso operacional.</p>';
