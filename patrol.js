@@ -11,7 +11,7 @@ const swatch = s => `<svg width="30" height="8" aria-hidden="true"><path d="M1 4
 function addRoute(route) {
   if (!find(route.id)) {
     const slot = STYLES.findIndex((_, i) => !ROUTES.some(r => r.slot === i));
-    if (slot < 0) return notice('Three routes are already on the map. Delete one to add another.');
+    if (slot < 0) return notice('Já há três rotas no mapa. Exclua uma para adicionar outra.');
     ROUTES = [...ROUTES, { ...route, slot }];
     $('#notice').hidden = true; // an older undo would drop this route
   }
@@ -34,7 +34,7 @@ function notice(message, undo) {
   $('#undo').onclick = () => { $('#notice').hidden = true; undo(); };
   clearTimeout(noticeTimer); noticeTimer = setTimeout(() => $('#notice').hidden = true, 12000);
 }
-const deleteRoute = r => change(ROUTES.filter(x => x !== r), null, `Route ${styleOf(r).name} deleted.`);
+const deleteRoute = r => change(ROUTES.filter(x => x !== r), null, `Rota ${styleOf(r).name} excluída.`);
 
 const planRoute = body => api('patrol', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const keep = stops => ({ cells: stops.map(s => s.cell), dwell: Object.fromEntries(stops.map(s => [s.cell, s.dwell])) }); // the other stops keep their time
@@ -44,7 +44,7 @@ async function removeStop(r, cell) {
   try {
     const limit = r.requested || Math.max(60, Math.min(480, r.minutes));
     const next = await planRoute({ crime: r.crime, h: +r.horizon.slice(2), hood: r.hood, start: r.start, minutes: limit, ...keep(r.stops.filter(s => s.cell !== cell)) });
-    if (ROUTES.includes(r)) change(ROUTES.map(x => x === r ? { ...next, slot: r.slot, requested: r.requested } : x), next.id, `Cell ${cell} removed and route ${styleOf(r).name} planned again.`);
+    if (ROUTES.includes(r)) change(ROUTES.map(x => x === r ? { ...next, slot: r.slot, requested: r.requested } : x), next.id, `Célula ${cell} removida e rota ${styleOf(r).name} replanejada.`);
   } catch (e) { notice(e.message); }
   planning = false; $('#itinerary').classList.remove('busy');
 }
@@ -54,11 +54,11 @@ function drawItinerary() {
   box.hidden = !r;
   if (!r) return box.replaceChildren();
   const s = styleOf(r), few = r.stops.length < 3, spare = r.requested - r.minutes >= 10;
-  box.innerHTML = `<div class="routeTabs">${[...ROUTES].sort((a, b) => a.slot - b.slot).map(x => `<button data-route="${esc(x.id)}" aria-pressed="${x === r}">${swatch(styleOf(x))} Route ${styleOf(x).name}</button>`).join('')}${ROUTES.length > 1 ? '<button id="all">See all</button>' : ''}<button class="x" id="shut" aria-label="Close itinerary" title="Close itinerary">×</button></div>
-   <div class="routeBody scrolls"><p><b>${esc(cap(r.crime))}, ${esc(r.month)} (${esc(r.horizon)})</b>, ${r.hood === 'All' ? 'whole city' : esc(r.hood)}, ${(+r.km).toFixed(1)} km<br>${r.start} to ${r.end}, ${spare ? `${span(r.minutes)} of the ${span(r.requested)} requested` : span(r.minutes)}, ${span(r.travel_minutes)} driving</p>
-   <table><thead><tr><th>Stop</th><th></th><th>Arrive</th><th>Leave</th><th>Stay</th><th>Drive</th><th></th></tr></thead><tbody>${r.stops.map((p, i) => `<tr><td><i style="background:${s.colour}">${p.n}</i></td><td title="${esc(p.hood)}">${esc(p.hood)}<small>cell ${p.cell}: ${fine(p.expected)} events</small></td><td>${p.arrive}</td><td>${p.leave}</td><td>${p.dwell} min</td><td>${r.legs[i] ? Math.round(r.legs[i].minutes) + ' min' : '–'}</td><td><button class="x" data-cell="${p.cell}" ${few ? 'disabled title="A route needs at least two stops"' : `title="Remove stop ${p.n} and plan again"`} aria-label="Remove stop ${p.n}, ${esc(p.hood)}">×</button></td></tr>`).join('')}</tbody></table>
-   ${r.notes?.length ? `<details><summary>Notes on this route</summary><ul>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}</div>
-   <div class="routeFoot"><span>Illustrative route, not evaluated in the paper. Recorded crime also reflects where police already patrol.</span><button id="delete">Delete route</button></div>`;
+  box.innerHTML = `<div class="routeTabs">${[...ROUTES].sort((a, b) => a.slot - b.slot).map(x => `<button data-route="${esc(x.id)}" aria-pressed="${x === r}">${swatch(styleOf(x))} Rota ${styleOf(x).name}</button>`).join('')}${ROUTES.length > 1 ? '<button id="all">Ver todas</button>' : ''}<button class="x" id="shut" aria-label="Fechar itinerário" title="Fechar itinerário">×</button></div>
+   <div class="routeBody scrolls"><p><b>${esc(cap(crimeName(r.crime)))}, ${week(r.week)} (${esc(r.horizon)})</b><br>${esc(cap(area(r.hood)))}, ${dec(+r.km, 1)} km, ${span(r.travel_minutes)} dirigindo<br>${r.start} a ${r.end}, ${spare ? `${span(r.minutes)} das ${span(r.requested)} pedidas` : span(r.minutes)}</p>
+   <table><thead><tr><th></th><th>Parada</th><th>Chega</th><th>Sai</th><th>Fica</th><th>Dirige</th><th></th></tr></thead><tbody>${r.stops.map((p, i) => `<tr><td><i style="background:${s.colour}">${p.n}</i></td><td title="${esc(p.hood)}">${esc(p.hood)}<small>célula ${p.cell}: ${fine(p.expected)} ocorrências</small></td><td>${p.arrive}</td><td>${p.leave}</td><td>${p.dwell} min</td><td>${r.legs[i] ? Math.round(r.legs[i].minutes) + ' min' : '–'}</td><td><button class="x" data-cell="${p.cell}" ${few ? 'disabled title="Uma rota precisa de pelo menos duas paradas"' : `title="Remover a parada ${p.n} e replanejar"`} aria-label="Remover a parada ${p.n}, ${esc(p.hood)}">×</button></td></tr>`).join('')}</tbody></table>
+   ${r.notes?.length ? `<details><summary>Observações sobre esta rota</summary><ul>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}</div>
+   <div class="routeFoot"><span>Rota ilustrativa, não avaliada no artigo. Os registros também refletem onde a polícia já patrulha.</span><button id="delete">Excluir rota</button></div>`;
   cue($('.routeBody'));
 }
 
@@ -154,7 +154,7 @@ function layoutRoutes() {
         const u = b.subtract(a).divideBy(a.distanceTo(b)), n = L.point(-u.y, u.x), c = w.points[i].p;
         L.polygon([c.add(u.multiplyBy(9)), c.subtract(u.multiplyBy(6)).add(n.multiplyBy(7.5)), c.subtract(u.multiplyBy(2.5)), c.subtract(u.multiplyBy(6)).subtract(n.multiplyBy(7.5))].map(geo), path({ color: '#fff', weight: 1.5, fillColor: s.colour, fillOpacity: 1, opacity: 1, interactive: false })).addTo(routeLayer);
       }
-      L.polyline(l.line, path({ weight: 20, opacity: 0 })).on('click', pick(r)).bindTooltip(`Route ${s.name}, stop ${l.from} to ${l.to}: ${Math.round(l.minutes)} min, ${(+l.km).toFixed(1)} km`, { sticky: true, opacity: 1 }).addTo(routeLayer);
+      L.polyline(l.line, path({ weight: 20, opacity: 0 })).on('click', pick(r)).bindTooltip(`Rota ${s.name}, da parada ${l.from} à ${l.to}: ${Math.round(l.minutes)} min, ${dec(+l.km, 1)} km`, { sticky: true, opacity: 1 }).addTo(routeLayer);
     });
     r.stops.forEach(p => { const c = px([p.lat, p.lon]); busy.push(rect(c.x - 14, c.y - 14, 28, 28)); });
   }
@@ -169,8 +169,8 @@ function layoutRoutes() {
         if (best.gap > 20) L.polyline([at, geo(best.near)], { pane: 'routes', color: s.colour, weight: 1.5, interactive: false }).addTo(routeLayer);
         L.marker(geo(L.point(best.box.x, best.box.y)), { pane: 'routeMarks', keyboard: false, icon: L.divIcon({ className: '', iconSize: [LABEL.w, LABEL.h], iconAnchor: [0, 0], html: `<div class="stopTime" style="border-color:${s.colour}"><b>${p.arrive}–${p.leave}</b>${p.dwell} min</div>` }) }).on('click', pick(r)).addTo(routeLayer);
       }
-      L.marker(at, { pane: 'routeMarks', zIndexOffset: 1000, title: '', alt: `Route ${s.name}, stop ${p.n}, ${p.hood}, ${p.arrive} to ${p.leave}`, icon: L.divIcon({ className: 'stopIcon', iconSize: [26, 26], html: `<div class="stop" style="background:${s.colour}">${name}</div>` }) })
-        .bindTooltip(`<b>Route ${s.name}, stop ${p.n}</b><br>${esc(p.hood)}, cell ${p.cell}<br>${p.arrive} to ${p.leave}, ${p.dwell} min<br>${fine(p.expected)} expected events`, { opacity: 1, offset: [12, 0] }).on('click', pick(r)).on('keypress', e => { if (e.originalEvent.key === 'Enter') { selectRoute(r.id); $('#itinerary button').focus(); } }).addTo(routeLayer);
+      L.marker(at, { pane: 'routeMarks', zIndexOffset: 1000, title: '', alt: `Rota ${s.name}, parada ${p.n}, ${p.hood}, ${p.arrive} a ${p.leave}`, icon: L.divIcon({ className: 'stopIcon', iconSize: [26, 26], html: `<div class="stop" style="background:${s.colour}">${name}</div>` }) })
+        .bindTooltip(`<b>Rota ${s.name}, parada ${p.n}</b><br>${esc(p.hood)}, célula ${p.cell}<br>${p.arrive} a ${p.leave}, ${p.dwell} min<br>${fine(p.expected)} ocorrências esperadas`, { opacity: 1, offset: [12, 0] }).on('click', pick(r)).on('keypress', e => { if (e.originalEvent.key === 'Enter') { selectRoute(r.id); $('#itinerary button').focus(); } }).addTo(routeLayer);
     });
   }
   const marked = labelCells(room);
@@ -182,18 +182,18 @@ function initPatrol() {
   routeLayer = L.layerGroup().addTo(map);
   map.on('zoomend', layoutRoutes);
   const form = $('#plan');
-  form.hood.innerHTML = '<option value="All">Whole city</option>' + META.hoods.map(h => `<option>${esc(h)}</option>`).join('');
+  form.hood.innerHTML = '<option value="All">Cidade inteira</option>' + META.hoods.map(h => `<option>${esc(h)}</option>`).join('');
   form.onsubmit = async e => {
     e.preventDefault();
     if (planning) return;
-    if (ROUTES.length === STYLES.length) { $('#planError').textContent = 'Three routes are already on the map. Delete one first.'; return; }
-    planning = form.go.disabled = true; form.go.textContent = 'Planning…'; $('#planError').textContent = '';
+    if (ROUTES.length === STYLES.length) { $('#planError').textContent = 'Já há três rotas no mapa. Exclua uma primeiro.'; return; }
+    planning = form.go.disabled = true; form.go.textContent = 'Planejando…'; $('#planError').textContent = '';
     try {
       const route = await planRoute({ crime: S.crime, h: S.h, hood: form.hood.value, start: form.start.value, minutes: +form.minutes.value, stops: +form.stops.value });
       if (!$('#chat').classList.contains('shut')) $('#fold').click(); // room for the itinerary
       addRoute({ ...route, requested: +form.minutes.value });
     } catch (err) { $('#planError').textContent = err.message; }
-    planning = form.go.disabled = false; form.go.textContent = 'Plan route';
+    planning = form.go.disabled = false; form.go.textContent = 'Planejar rota';
   };
   $('#itinerary').onclick = e => {
     const b = e.target.closest('button'), r = find(chosen);

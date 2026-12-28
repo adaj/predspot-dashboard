@@ -2,7 +2,7 @@
 (() => {
 // Everything below belongs to one city: its files, its street graph and its planner.
 const open = city => {
-  const fail = (status, detail) => { throw Object.assign(Error(detail || `Request failed (${status})`), { status }); };
+  const fail = (status, detail) => { throw Object.assign(Error(detail || `O pedido falhou (${status})`), { status }); };
   const cache = {};
   const load = name => cache[name] ??= fetch(`data/${city}/${name}.json`).then(r => r.ok ? r.json() : fail(r.status))
     .catch(e => { delete cache[name]; throw e; });
@@ -145,28 +145,28 @@ const open = city => {
 
     const [meta, geo, s] = await Promise.all(['meta', 'geo', 'streets'].map(load));
     const { MIN_DWELL, MAX_DWELL, MAX_STOPS, MINUTES, CANDIDATES, SEEDS, DRIVE_FACTOR, SUGGESTION } = s.limits;
-    if (!meta.crimes.includes(crime)) fail(422, `Unknown crime ${repr(crime)}. Options: ${meta.crimes.join(', ')}`);
-    if (h < 1 || h > meta.future.length) fail(422, `h must be an integer from 1 to ${meta.future.length}`);
-    if (hood !== 'All' && !meta.hoods.includes(hood)) fail(422, `Unknown neighbourhood ${repr(hood)}`);
+    if (!meta.crimes.includes(crime)) fail(422, `Crime desconhecido: ${repr(crime)}. Opções: ${meta.crimes.join(', ')}`);
+    if (h < 1 || h > meta.future.length) fail(422, `h deve ser um número inteiro de 1 a ${meta.future.length}`);
+    if (hood !== 'All' && !meta.hoods.includes(hood)) fail(422, `Bairro desconhecido: ${repr(hood)}`);
     const time = /^(\d{1,2}):([0-5]\d)$/.exec(start);
-    if (!time || +time[1] > 23) fail(422, 'start must be a time from 00:00 to 23:59');
-    if (minutes < MINUTES[0] || minutes > MINUTES[1]) fail(422, `minutes must be an integer from ${MINUTES[0]} to ${MINUTES[1]}`);
-    if (Object.values(fixed).some(m => m < MIN_DWELL || m > MAX_DWELL)) fail(422, `dwell must be whole minutes from ${MIN_DWELL} to ${MAX_DWELL}`);
+    if (!time || +time[1] > 23) fail(422, 'O início deve ser um horário de 00:00 a 23:59');
+    if (minutes < MINUTES[0] || minutes > MINUTES[1]) fail(422, `A duração deve ser um número inteiro de minutos, de ${MINUTES[0]} a ${MINUTES[1]}`);
+    if (Object.values(fixed).some(m => m < MIN_DWELL || m > MAX_DWELL)) fail(422, `A permanência deve ser em minutos inteiros, de ${MIN_DWELL} a ${MAX_DWELL}`);
 
     const values = (await load(crime)).expected[h - 1], hoodOf = geo.cells.features.map(f => f.properties.hood), notes = [];
     let pool;
     if (cells.length) {
-      if (cells.some(c => c < 0 || c >= values.length)) fail(422, `Unknown cell. Cells go from 0 to ${values.length - 1}`);
+      if (cells.some(c => c < 0 || c >= values.length)) fail(422, `Célula desconhecida. As células vão de 0 a ${values.length - 1}`);
       const wanted = [...new Set(cells)];
-      if (wanted.length > MAX_STOPS) fail(422, `A route has at most ${MAX_STOPS} stops`);
+      if (wanted.length > MAX_STOPS) fail(422, `Uma rota tem no máximo ${MAX_STOPS} paradas`);
       pool = wanted.filter(c => c in s.stops);
-      if (pool.length < wanted.length) notes.push(`Left out, no street to stop on: cells ${wanted.filter(c => !(c in s.stops)).join(', ')}.`);
+      if (pool.length < wanted.length) notes.push(`Fora da rota, sem rua para parar: células ${wanted.filter(c => !(c in s.stops)).join(', ')}.`);
     } else {
-      if (stops < 2 || stops > MAX_STOPS) fail(422, `stops must be an integer from 2 to ${MAX_STOPS}`);
+      if (stops < 2 || stops > MAX_STOPS) fail(422, `O número de paradas deve ser um inteiro de 2 a ${MAX_STOPS}`);
       pool = values.map((_, c) => c).sort((a, b) => values[b] - values[a] || a - b)
         .filter(c => (hood === 'All' || hoodOf[c] === hood) && c in s.stops).slice(0, CANDIDATES);
     }
-    if (!pool.length) fail(422, 'No street to stop on in the chosen area');
+    if (!pool.length) fail(422, 'Não há rua para parar na área escolhida');
 
     graph ??= prepare(s);
     const expected = pool.map(c => values[c]), most = Math.max(...expected, 1e-9), at = pool.map(c => s.stops[c]);
@@ -185,15 +185,15 @@ const open = city => {
         dropped.push(out);
         order = shortest(order.filter(i => i !== out), cost);
       }
-      if (dropped.length) notes.push(`Not everything fits in ${minutes} minutes. Left out, lowest forecasts first: cells ${dropped.map(i => pool[i]).join(', ')}.`);
-      if (order.some(i => order.some(j => near[i][j]))) notes.push('Some of the chosen cells are adjacent, so their stops partly cover the same area.');
+      if (dropped.length) notes.push(`Nem tudo cabe em ${minutes} minutos. Fora da rota, das menores previsões para as maiores: células ${dropped.map(i => pool[i]).join(', ')}.`);
+      if (order.some(i => order.some(j => near[i][j]))) notes.push('Algumas das células escolhidas são vizinhas, por isso as paradas cobrem em parte a mesma área.');
       const hoods = new Set(order.map(i => hoodOf[pool[i]]));
       hood = hoods.size === 1 ? [...hoods][0] : 'All';
     } else {
       order = choose(expected, dwell, cost, near, minutes, stops, SEEDS);
       if (order.length < stops) {
         const free = pool.some((_, j) => !order.includes(j) && !order.some(i => near[i][j]));
-        notes.push(`${order.length} of the ${stops} requested stops: ${free ? `more do not fit in ${minutes} minutes` : 'the other cells here are adjacent to these'}.`);
+        notes.push(`${order.length} das ${stops} paradas pedidas: ${free ? `mais paradas não cabem em ${minutes} minutos` : 'as outras células daqui são vizinhas destas'}.`);
       }
     }
 
@@ -211,14 +211,14 @@ const open = city => {
       now += dwell[i];
     });
     notes.push(SUGGESTION,
-      'Forecasts are monthly, so the route does not know which hours are riskier.',
-      `Stops last ${MIN_DWELL} to ${MAX_DWELL} minutes, longer where more events are expected relative to the other cells considered for the route.`,
-      'Recorded crime also reflects where police already patrol; patrolling forecast areas can reinforce later forecasts.',
-      'The time to reach the first stop is not counted.',
-      `Driving times are those at the posted speed limits, times ${DRIVE_FACTOR} to allow for signals and turns. That factor is an assumption, not a measurement, and live traffic is not included.`);
-    if (h > 1) notes.push(`The paper evaluated only one-month-ahead forecasts, not t+${h}.`);
+      'As previsões são semanais, por isso a rota não sabe quais dias ou horários têm mais risco.',
+      `As paradas duram de ${MIN_DWELL} a ${MAX_DWELL} minutos, mais tempo onde se esperam mais ocorrências em relação às outras células consideradas para a rota.`,
+      'Os registros também refletem onde a polícia já patrulha; patrulhar as áreas previstas pode reforçar as previsões seguintes.',
+      'O tempo para chegar à primeira parada não é contado.',
+      `Os tempos de condução são os do limite de velocidade das vias, multiplicados por ${String(DRIVE_FACTOR).replace('.', ',')} por causa de semáforos e conversões. Esse fator é uma suposição, não uma medida, e o trânsito do momento não é considerado.`);
+    if (h > 1) notes.push(`A precisão só foi medida uma semana à frente, não em t+${h}.`);
     const id = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
-    return { id, crime, month: meta.future[h - 1], horizon: `t+${h}`, hood, start: clock(begin), end: clock(now), minutes: now - begin,
+    return { id, crime, week: meta.future[h - 1], horizon: `t+${h}`, hood, start: clock(begin), end: clock(now), minutes: now - begin,
       travel_minutes: sum(legs.map(l => l.minutes)), km: round(exactSum(legs.map(l => l.km)), 1), stops: outStops, legs, notes };
   }
 
@@ -226,7 +226,7 @@ const open = city => {
   async function recorded(body) {
     const found = (await load('replies')).filter(r => r.question === body.text && r.crime === body.crime);
     const r = found.find(r => r.h === body.h) ?? found[0];
-    if (!r) fail(404, 'This page has no live assistant, only recorded answers. Choose one of the listed questions.');
+    if (!r) fail(404, 'Esta página não tem assistente ao vivo, só respostas gravadas. Escolha uma das perguntas da lista.');
     return { text: r.text, cells: r.cells, sources: r.sources, route: r.route };
   }
 
@@ -238,12 +238,12 @@ const open = city => {
     if (name === 'explain') {
       const { first, predictions, ...d } = await load('explain-' + crime), geo = await load('geo');
       const cell = params.has('cell') ? whole(params.get('cell')) : first;
-      if (!(cell in predictions)) fail(404, 'Unknown cell');
+      if (!(cell in predictions)) fail(404, 'Célula desconhecida');
       return { ...d, cell, hood: geo.cells.features[cell].properties.hood, prediction: predictions[cell] };
     }
     const d = await load(crime);
     if (name === 'series') return d.series;
-    if (name === 'profile') return Object.hasOwn(d.profile, params.get('hood') ?? 'All') ? d.profile[params.get('hood') ?? 'All'] : fail(404, 'Unknown neighbourhood');
+    if (name === 'profile') return Object.hasOwn(d.profile, params.get('hood') ?? 'All') ? d.profile[params.get('hood') ?? 'All'] : fail(404, 'Bairro desconhecido');
     const kind = params.get('kind') ?? 'forecast', h = whole(params.get('h') ?? 1);
     if (!Object.hasOwn(d.layer, kind) || h < 1 || h > meta.future.length) fail(422);
     return d.layer[kind][h - 1] ?? d.layer[kind][0];
@@ -262,7 +262,7 @@ const open = city => {
 const cities = {};
 window.localApi = async (path, options) => {
   const city = new URLSearchParams(path.split('?')[1]).get('city') ?? PREDSPOT_STATIC[0];
-  if (!PREDSPOT_STATIC.includes(city)) throw Object.assign(Error('Unknown city'), { status: 404 });
+  if (!PREDSPOT_STATIC.includes(city)) throw Object.assign(Error('Cidade desconhecida'), { status: 404 });
   return (cities[city] ??= open(city))(path, options);
 };
 })();
